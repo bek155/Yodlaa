@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Yodla — Aqlli Flashcard Ilovasi</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Yangilanish xabarnomasi -->
+  <div id="updateBanner" class="update-banner hidden">
+    <span>🚀 Ilovaning yangi versiyasi tayyor!</span>
+    <button id="reloadBtn" class="btn btn-primary btn-sm">Yangilash</button>
+  </div>
+
+  <!-- Yuqori panel (Header) -->
+  <header class="topbar">
+    <div class="logo-area" onclick="goHome()">
+      <span class="logo-icon">⚡</span>
+      <h1>Yodla</h1>
+      <span id="appVersionBadge" class="version-badge">v1.0.0</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="openChangelog()" title="Yangilanishlar">🔔</button>
+      <button class="icon-btn" onclick="openBackupModal()" title="Saqlash / Ulashish">💾</button>
+      <button id="installBtn" class="btn btn-outline btn-sm hidden">📲 O‘rnatish</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. BOSH SAHIFA -->
+    <section id="homeView">
+      <div class="section-header">
+        <h2>Mening to‘plamlarim</h2>
+        <button class="btn btn-primary" onclick="openCreateModal()">+ Yangi to‘plam</button>
+      </div>
+      <div id="setsGrid" class="sets-grid"></div>
+    </section>
+
+    <!-- 2. TO'PLAM ICHIDA O'RGANISH SAHIFASI -->
+    <section id="studyView" class="hidden">
+      <div class="study-header">
+        <button class="btn btn-ghost" onclick="goHome()">← Orqaga</button>
+        <h2 id="currentSetTitle">To‘plam nomi</h2>
+        <button class="btn btn-outline btn-sm" onclick="editCurrentSet()">✏️ Tahrirlash</button>
+      </div>
+
+      <div class="modes-bar">
+        <button class="mode-btn active" data-mode="flashcards" onclick="switchMode('flashcards')">🃏 Kartochkalar</button>
+        <button class="mode-btn" data-mode="learn" onclick="switchMode('learn')">🧠 Yodlash (Learn)</button>
+        <button class="mode-btn" data-mode="test" onclick="switchMode('test')">📝 Test</button>
+        <button class="mode-btn" data-mode="match" onclick="switchMode('match')">⚡ Moslashtirish</button>
+      </div>
+
+      <!-- A) FLASHCARDS REJIMI -->
+      <div id="flashcardsMode" class="mode-panel">
+        <div class="progress-info">
+          <span id="cardCounter">1 / 10</span>
+          <select id="ttsLang" class="lang-select" title="Ovoz tili">
+            <option value="en-US">🇺🇸 Inglizcha</option>
+            <option value="de-DE">🇩🇪 Nemischa</option>
+            <option value="ru-RU">🇷🇺 Ruscha</option>
+            <option value="tr-TR">🇹🇷 Turkcha</option>
+          </select>
+        </div>
+
+        <div class="flashcard-wrapper" onclick="flipCard()">
+          <div id="flashcard" class="flashcard">
+            <div class="card-face card-front">
+              <button class="speak-btn" onclick="event.stopPropagation(); speakText('front')">🔊</button>
+              <p id="cardFrontText">So‘z</p>
+              <span class="hint">Aylantirish uchun bosing (Space)</span>
+            </div>
+            <div class="card-face card-back">
+              <button class="speak-btn" onclick="event.stopPropagation(); speakText('back')">🔊</button>
+              <p id="cardBackText">Tarjima</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-controls">
+          <button class="btn btn-secondary" onclick="prevCard()">← Oldingi</button>
+          <button class="btn btn-secondary" onclick="shuffleCards()">🔀 Aralashtirish</button>
+          <button class="btn btn-primary" onclick="nextCard()">Keyingi →</button>
+        </div>
+      </div>
+
+      <!-- B) LEARN REJIMI -->
+      <div id="learnMode" class="mode-panel hidden">
+        <div class="quiz-box">
+          <div class="learn-stats">
+            <span id="learnRemaining">Qoldi: 0</span>
+            <span id="learnMastered">Yodlandi: 0</span>
+          </div>
+          <h3 id="learnQuestion" class="question-text">Savol</h3>
+          <div id="learnOptions" class="options-grid"></div>
+          <div id="learnWriteBox" class="write-box hidden">
+            <input type="text" id="learnInput" placeholder="Tarjimasini yozing..." autocomplete="off" />
+            <button class="btn btn-primary" onclick="checkLearnWrite()">Tekshirish</button>
+          </div>
+          <p id="learnFeedback" class="feedback-msg"></p>
+        </div>
+      </div>
+
+      <!-- C) TEST REJIMI -->
+      <div id="testMode" class="mode-panel hidden">
+        <div id="testContainer" class="quiz-box"></div>
+      </div>
+
+      <!-- D) MATCH REJIMI -->
+      <div id="matchMode" class="mode-panel hidden">
+        <div class="match-header">
+          <span>⏱ Vaqt: <strong id="matchTimer">0.0</strong> s</span>
+          <button class="btn btn-sm btn-outline" onclick="startMatchGame()">🔄 Qaytadan</button>
+        </div>
+        <div id="matchGrid" class="match-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: YANGI TO'PLAM YARATISH / TAHRIRLASH -->
+  <div id="createModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Yangi to‘plam yaratish</h3>
+        <button class="close-btn" onclick="closeModal('createModal')">✕</button>
+      </div>
+      <input type="text" id="setTitleInput" placeholder="To‘plam nomi (masalan: Nemis tili C1 - 1-dars)" />
+      
+      <div class="bulk-box">
+        <label>Tezkor qo‘shish (har bir qatorga: <code>so'z - tarjima</code>):</label>
+        <textarea id="bulkInput" rows="6" placeholder="der Apfel - olma&#10;das Buch - kitob&#10;lernen - o'rganmoq"></textarea>
+        <button class="btn btn-secondary btn-sm" onclick="parseBulkInput()">⬇️ Ro‘yxatga qo‘shish</button>
+      </div>
+
+      <div id="cardsEditorList" class="editor-list"></div>
+      <button class="btn btn-outline btn-sm" onclick="addEditorRow()">+ Bitta qator qo‘shish</button>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('createModal')">Bekor qilish</button>
+        <button class="btn btn-primary" onclick="saveSet()">Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: YANGILANISHLAR (CHANGELOG) -->
+  <div id="changelogModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🚀 Yangilanishlar tarixi</h3>
+        <button class="close-btn" onclick="closeModal('changelogModal')">✕</button>
+      </div>
+      <div id="changelogList" class="changelog-list"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="closeModal('changelogModal')">Tushunarli</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EKSPORT / IMPORT -->
+  <div id="backupModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>💾 Saqlash va Do‘stlarga ulashish</h3>
+        <button class="close-btn" onclick="closeModal('backupModal')">✕</button>
+      </div>
+      <p class="muted-text">Barcha lug‘atlaringizni fayl qilib yuklab oling yoki Telegram orqali do‘stingizga yuboring.</p>
+      <div class="backup-actions">
+        <button class="btn btn-primary" onclick="exportData()">📤 Barcha lug‘atlarni yuklab olish (.json)</button>
+        <label class="btn btn-secondary file-label">
+          📥 Fayldan yuklash (.json)
+          <input type="file" id="importFile" accept=".json" onchange="importData(event)" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
